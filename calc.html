@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>科学计算器 · thebest.loc.cc</title>
+<meta name="description" content="在线高颜值科学计算器 — 三角函数、对数、幂、阶乘，支持键盘输入。">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg1:#0f172a; --bg2:#134e4a; --card:rgba(255,255,255,.08); --line:rgba(255,255,255,.14);
+    --text:#f8fafc; --muted:#94a3b8; --key:rgba(255,255,255,.07); --key-h:rgba(255,255,255,.16);
+    --accent:#2dd4bf; --accent2:#818cf8; --danger:#fb7185;
+  }
+  body.light {
+    --bg1:#f0fdfa; --bg2:#e0e7ff; --card:rgba(255,255,255,.65); --line:rgba(15,23,42,.12);
+    --text:#0f172a; --muted:#64748b; --key:rgba(15,23,42,.05); --key-h:rgba(15,23,42,.12);
+  }
+  body {
+    margin:0; min-height:100svh; display:grid; place-items:center; padding:1rem;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--text);
+    background:
+      radial-gradient(900px 500px at 15% -10%, #2dd4bf40, transparent),
+      radial-gradient(800px 500px at 95% 110%, #818cf840, transparent),
+      linear-gradient(150deg,var(--bg1),var(--bg2));
+    transition:background .3s;
+  }
+  .wrap { width:min(430px,100%); }
+  header { display:flex; align-items:center; justify-content:space-between; margin-bottom:.9rem; }
+  h1 { font-size:1.25rem; margin:0; letter-spacing:.02em; }
+  h1 span { color:var(--accent); }
+  .icon-btn { border:1px solid var(--line); background:var(--card); color:var(--text);
+    border-radius:999px; padding:.4rem .8rem; cursor:pointer; font-size:.85rem; }
+  .calc {
+    background:var(--card); border:1px solid var(--line); border-radius:24px; padding:1.1rem;
+    backdrop-filter:blur(18px); box-shadow:0 24px 60px rgba(0,0,0,.35);
+  }
+  .display { text-align:right; padding:.4rem .3rem 1rem; min-height:6.2rem; }
+  .expr { color:var(--muted); font-size:1.05rem; min-height:1.5rem; word-break:break-all; }
+  .result { font-size:2.6rem; font-weight:700; line-height:1.15; word-break:break-all; cursor:pointer; }
+  .result.err { color:var(--danger); font-size:1.6rem; }
+  .hint { color:var(--muted); font-size:.75rem; margin-top:.25rem; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:.5rem; }
+  button.key {
+    border:1px solid var(--line); background:var(--key); color:var(--text);
+    border-radius:14px; padding:.85rem 0; font-size:1.05rem; cursor:pointer;
+    transition:transform .05s, background .15s; font-family:inherit;
+  }
+  button.key:hover { background:var(--key-h); }
+  button.key:active { transform:scale(.94); }
+  button.fn { color:var(--accent); font-size:.95rem; }
+  button.op { color:var(--accent2); font-weight:700; }
+  button.eq { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#04211d;
+    font-weight:800; border:none; }
+  button.clear { color:var(--danger); font-weight:700; }
+  .history { margin-top:1rem; }
+  .history h2 { font-size:.85rem; color:var(--muted); margin:.2rem 0 .5rem; font-weight:600; }
+  .history ul { list-style:none; margin:0; padding:0; max-height:9rem; overflow:auto; }
+  .history li { display:flex; justify-content:space-between; gap:1rem; padding:.45rem .6rem;
+    border-radius:10px; cursor:pointer; font-size:.95rem; }
+  .history li:hover { background:var(--key); }
+  .history .he { color:var(--muted); word-break:break-all; }
+  .history .hr { font-weight:700; white-space:nowrap; }
+  footer { text-align:center; color:var(--muted); font-size:.8rem; margin-top:1rem; }
+  footer a { color:var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>科学计算器 <span>· thebest</span></h1>
+    <button class="icon-btn" id="themeBtn" type="button">浅色</button>
+  </header>
+  <div class="calc">
+    <div class="display">
+      <div class="expr" id="expr"></div>
+      <div class="result" id="result" title="点击复制结果">0</div>
+      <div class="hint" id="hint">支持键盘输入 · 点击结果复制</div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="history" id="historyBox" hidden>
+      <h2>历史记录（点击填回）</h2>
+      <ul id="history"></ul>
+    </div>
+  </div>
+  <footer><a href="/">thebest.loc.cc</a> · 免费域名 + Cloudflare 托管</footer>
+</div>
+<script>
+//PARSER_START
+function evaluateExpression(input, angleMode) {
+  const s = String(input).replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-')
+    .replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\s+/g,'');
+  let pos = 0;
+  const FUNCS = ['asin','acos','atan','sin','cos','tan','sqrt','cbrt','log','ln','abs','exp'];
+  function peek(){ return s[pos]; }
+  function parseExpr(){
+    let v = parseTerm();
+    while(peek()==='+'||peek()==='-'){ const op=s[pos++]; const r=parseTerm(); v = op==='+'?v+r:v-r; }
+    return v;
+  }
+  function parseTerm(){
+    let v = parseFactor();
+    for(;;){
+      if(peek()==='*'||peek()==='/'){ const op=s[pos++]; const r=parseFactor(); v = op==='*'?v*r:v/r; }
+      else if(peek()==='(' || /[0-9.]/.test(peek()||'') || /[a-z]/.test(peek()||'')){ v = v * parseFactor(); }
+      else break;
+    }
+    return v;
+  }
+  function parseFactor(){
+    if(peek()==='-'){ pos++; return -parseFactor(); }
+    if(peek()==='+'){ pos++; return parseFactor(); }
+    let base = parsePostfix();
+    if(peek()==='^'){ pos++; const exp = parseFactor(); base = Math.pow(base, exp); }
+    return base;
+  }
+  function parsePostfix(){
+    let v = parsePrimary();
+    for(;;){
+      if(peek()==='!'){ pos++; v = factorial(v); }
+      else if(peek()==='%'){ pos++; v = v/100; }
+      else break;
+    }
+    return v;
+  }
+  function factorial(n){
+    if(n<0 || !Number.isInteger(n)) throw new Error('阶乘需要非负整数');
+    let r=1; for(let i=2;i<=n;i++) r*=i; return r;
+  }
+  function applyFunc(name, x){
+    const rad = angleMode==='DEG' ? x*Math.PI/180 : x;
+    const deg = angleMode==='DEG' ? 180/Math.PI : 1;
+    switch(name){
+      case 'sin': return Math.sin(rad);
+      case 'cos': return Math.cos(rad);
+      case 'tan': return Math.tan(rad);
+      case 'asin': return Math.asin(x)*deg;
+      case 'acos': return Math.acos(x)*deg;
+      case 'atan': return Math.atan(x)*deg;
+      case 'ln': return Math.log(x);
+      case 'log': return Math.log10(x);
+      case 'sqrt': return Math.sqrt(x);
+      case 'cbrt': return Math.cbrt(x);
+      case 'abs': return Math.abs(x);
+      case 'exp': return Math.exp(x);
+    }
+    throw new Error('未知函数 '+name);
+  }
+  function parsePrimary(){
+    const c = peek();
+    if(c==='('){ pos++; const v=parseExpr(); if(peek()!==')') throw new Error('括号不匹配'); pos++; return v; }
+    if(/[0-9.]/.test(c||'')){
+      const m = s.slice(pos).match(/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i);
+      if(!m) throw new Error('数字格式错误');
+      pos += m[0].length; return parseFloat(m[0]);
+    }
+    if(/[a-z]/.test(c||'')){
+      const rest = s.slice(pos);
+      if(rest.startsWith('pi')){ pos+=2; return Math.PI; }
+      for(const f of FUNCS){
+        if(rest.startsWith(f)){
+          pos += f.length;
+          if(peek()!=='(') throw new Error(f+' 需要括号');
+          pos++; const v=parseExpr();
+          if(peek()!==')') throw new Error('括号不匹配');
+          pos++; return applyFunc(f, v);
+        }
+      }
+      if(c==='e'){ pos++; return Math.E; }
+      throw new Error('无法识别: '+rest);
+    }
+    throw new Error('表达式不完整');
+  }
+  if(!s) throw new Error('空表达式');
+  const value = parseExpr();
+  if(pos < s.length) throw new Error('多余字符: '+s.slice(pos));
+  if(typeof value!=='number' || Number.isNaN(value)) throw new Error('无定义');
+  return value;
+}
+function formatResult(v){
+  if(!Number.isFinite(v)) return v>0 ? '∞' : '-∞';
+  if(Math.abs(v) < 1e-12) v = 0;
+  const rounded = Math.round(v*1e10)/1e10;
+  if(Number.isInteger(rounded) && Math.abs(rounded) < 1e15) return String(rounded);
+  if(Math.abs(rounded) >= 1e12 || (Math.abs(rounded) < 1e-9 && rounded!==0))
+    return rounded.toExponential(8).replace(/\.?0+e/,'e');
+  return String(parseFloat(rounded.toPrecision(12)));
+}
+//PARSER_END
+
+const exprEl = document.getElementById('expr');
+const resultEl = document.getElementById('result');
+const hintEl = document.getElementById('hint');
+const historyBox = document.getElementById('historyBox');
+const historyEl = document.getElementById('history');
+let expr = '';
+let angleMode = 'DEG';
+let justEvaluated = false;
+let lastResult = null;
+const history = [];
+
+const KEYS = [
+  ['DEG','mode','fn'], ['sin','sin(','fn'], ['cos','cos(','fn'], ['tan','tan(','fn'], ['π','π','fn'],
+  ['ln','ln(','fn'], ['log','log(','fn'], ['√','√(','fn'], ['x^y','^','fn'], ['e','e','fn'],
+  ['(', '(', 'op'], [')', ')', 'op'], ['x!','!','fn'], ['%','%','fn'], ['÷','÷','op'],
+  ['7','7',''], ['8','8',''], ['9','9',''], ['⌫','back','op'], ['C','clear','clear'],
+  ['4','4',''], ['5','5',''], ['6','6',''], ['×','×','op'], ['−','−','op'],
+  ['1','1',''], ['2','2',''], ['3','3',''], ['+','+','op'], ['Ans','ans','fn'],
+  ['±','neg','op'], ['0','0',''], ['.','.',''], ['00','00',''], ['=','=','eq'],
+];
+const grid = document.getElementById('grid');
+for(const [label, action, cls] of KEYS){
+  const b = document.createElement('button');
+  b.type='button'; b.className='key '+cls; b.textContent=label; b.dataset.action=action;
+  b.addEventListener('click', ()=>press(action, b));
+  grid.appendChild(b);
+}
+const modeBtn = grid.querySelector('[data-action="mode"]');
+
+function render(preview){
+  exprEl.textContent = expr;
+  if(preview !== undefined){ resultEl.textContent = preview; resultEl.classList.remove('err'); }
+}
+function livePreview(){
+  if(!expr){ render('0'); return; }
+  try { render(formatResult(evaluateExpression(expr, angleMode))); }
+  catch(e){ render(expr); }
+}
+function press(action, btn){
+  if(action==='mode'){
+    angleMode = angleMode==='DEG' ? 'RAD' : 'DEG';
+    modeBtn.textContent = angleMode; livePreview(); return;
+  }
+  if(action==='clear'){ expr=''; justEvaluated=false; render('0'); return; }
+  if(action==='back'){ expr=expr.slice(0,-1); justEvaluated=false; livePreview(); return; }
+  if(action==='neg'){
+    expr = expr.startsWith('-(') && expr.endsWith(')') ? expr.slice(2,-1) : '-(' + (expr||'0') + ')';
+    justEvaluated=false; livePreview(); return;
+  }
+  if(action==='ans'){
+    if(lastResult===null) return;
+    if(justEvaluated){ expr=''; justEvaluated=false; }
+    expr += '(' + lastResult + ')'; livePreview(); return;
+  }
+  if(action==='='){ equals(); return; }
+  if(justEvaluated){
+    if(/[0-9.πe(]/.test(action) || action.endsWith('(')) expr='';
+    justEvaluated=false;
+  }
+  expr += action;
+  livePreview();
+}
+function equals(){
+  if(!expr) return;
+  try {
+    const v = evaluateExpression(expr, angleMode);
+    const out = formatResult(v);
+    history.unshift({e:expr, r:out});
+    if(history.length>20) history.pop();
+    renderHistory();
+    exprEl.textContent = expr + ' =';
+    resultEl.textContent = out;
+    resultEl.classList.remove('err');
+    lastResult = out;
+    expr = out;
+    justEvaluated = true;
+  } catch(e){
+    resultEl.textContent = e.message;
+    resultEl.classList.add('err');
+  }
+}
+function renderHistory(){
+  historyBox.hidden = history.length===0;
+  historyEl.innerHTML='';
+  for(const h of history){
+    const li=document.createElement('li');
+    const a=document.createElement('span'); a.className='he'; a.textContent=h.e;
+    const b=document.createElement('span'); b.className='hr'; b.textContent='= '+h.r;
+    li.append(a,b);
+    li.addEventListener('click', ()=>{ expr=h.e; justEvaluated=false; livePreview(); });
+    historyEl.appendChild(li);
+  }
+}
+resultEl.addEventListener('click', async ()=>{
+  try { await navigator.clipboard.writeText(resultEl.textContent); hintEl.textContent='已复制 ✓'; }
+  catch(e){ hintEl.textContent='复制失败，手动长按复制'; }
+  setTimeout(()=>hintEl.textContent='支持键盘输入 · 点击结果复制', 1600);
+});
+document.getElementById('themeBtn').addEventListener('click', (ev)=>{
+  document.body.classList.toggle('light');
+  ev.target.textContent = document.body.classList.contains('light') ? '深色' : '浅色';
+});
+document.addEventListener('keydown', (ev)=>{
+  const k = ev.key;
+  if(k==='Enter' || k==='='){ ev.preventDefault(); equals(); }
+  else if(k==='Backspace'){ ev.preventDefault(); press('back'); }
+  else if(k==='Escape'){ press('clear'); }
+  else if(/^[0-9.+\-*/()^%!]$/.test(k)){
+    press(k.replace('*','×').replace('/','÷').replace('-','−'));
+  }
+});
+</script>
+</body>
+</html>

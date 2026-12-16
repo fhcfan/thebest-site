@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>标题字数检查 · thebest.loc.cc</title>
+<meta name="description" content="小红书 20 字、今日头条 30 字标题字数检查 — 贴上标题，立刻看超没超、超在哪。">
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root { --bg1:#0f172a; --bg2:#134e4a; --card:rgba(255,255,255,.08); --line:rgba(255,255,255,.14);
+    --text:#f8fafc; --muted:#94a3b8; --accent:#2dd4bf; --accent2:#818cf8; --danger:#fb7185; }
+  body { margin:0; min-height:100svh; display:grid; place-items:center; padding:1rem; color:var(--text);
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 500px at 15% -10%, #2dd4bf40, transparent),
+      radial-gradient(800px 500px at 95% 110%, #818cf840, transparent),
+      linear-gradient(150deg,var(--bg1),var(--bg2)); }
+  .wrap { width:min(560px,100%); }
+  header { display:flex; align-items:center; justify-content:space-between; margin-bottom:.9rem; }
+  h1 { font-size:1.25rem; margin:0; } h1 span { color:var(--accent); }
+  a.home { color:var(--muted); text-decoration:none; font-size:.85rem; border:1px solid var(--line);
+    padding:.4rem .8rem; border-radius:999px; background:var(--card); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:1.1rem;
+    backdrop-filter:blur(18px); box-shadow:0 24px 60px rgba(0,0,0,.35); }
+  textarea { width:100%; min-height:5.5rem; resize:vertical; border:1px solid var(--line); border-radius:16px;
+    background:rgba(0,0,0,.18); color:var(--text); padding:.9rem; font-size:1.1rem; line-height:1.6;
+    font-family:inherit; outline:none; }
+  textarea:focus { border-color:var(--accent); }
+  .total { color:var(--muted); font-size:.85rem; margin:.6rem .2rem 1rem; }
+  .total b { color:var(--text); font-size:1rem; }
+  .plat { border:1px solid var(--line); border-radius:16px; padding:.9rem; margin-top:.7rem; }
+  .plat .row { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; }
+  .plat .name { font-weight:700; } .plat .num { font-variant-numeric:tabular-nums; color:var(--muted); }
+  .plat .num b { font-size:1.4rem; color:var(--accent); }
+  .plat.over .num b { color:var(--danger); }
+  .bar { height:8px; border-radius:999px; background:rgba(255,255,255,.1); margin:.6rem 0; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; border-radius:999px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .15s; }
+  .plat.over .bar i { background:var(--danger); }
+  .preview { line-height:1.7; word-break:break-all; min-height:1.7em; }
+  .preview .excess { background:rgba(251,113,133,.28); color:#fecdd3; border-radius:4px; padding:0 1px; }
+  .plat button { margin-top:.6rem; border:1px solid var(--line); background:rgba(255,255,255,.07);
+    color:var(--text); border-radius:999px; padding:.45rem 1rem; cursor:pointer; font-size:.85rem; }
+  .plat button:active { background:rgba(255,255,255,.16); }
+  footer { color:var(--muted); font-size:.75rem; text-align:center; margin-top:1rem; line-height:1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>标题字数<span>检查</span></h1><a class="home" href="/">← 首页</a></header>
+  <div class="card">
+    <textarea id="t" placeholder="把标题贴到这里…" autofocus></textarea>
+    <div class="total">共 <b id="all">0</b> 字 · 不含空格 <b id="nospace">0</b> 字</div>
+    <div class="plat" id="xhs"></div>
+    <div class="plat" id="tt"></div>
+  </div>
+  <footer>按字符逐个计数（含标点和空格）；平台实际口径如有出入，以发布页提示为准。<br>thebest.loc.cc · 小工具</footer>
+</div>
+<script>
+const PLATFORMS = [
+  { id:'xhs', name:'小红书', limit:20 },
+  { id:'tt',  name:'今日头条', limit:30 },
+];
+const chars = s => [...s];
+function render() {
+  const s = document.getElementById('t').value.replace(/\n/g,'');
+  const c = chars(s);
+  document.getElementById('all').textContent = c.length;
+  document.getElementById('nospace').textContent = chars(s.replace(/\s/g,'')).length;
+  for (const p of PLATFORMS) {
+    const el = document.getElementById(p.id);
+    const over = c.length > p.limit;
+    const head = c.slice(0, p.limit).join('');
+    const tail = c.slice(p.limit).join('');
+    el.className = 'plat' + (over ? ' over' : '');
+    el.innerHTML =
+      '<div class="row"><span class="name">' + p.name + '（限 ' + p.limit + ' 字）</span>' +
+      '<span class="num"><b>' + c.length + '</b> / ' + p.limit +
+      (over ? ' · 超 ' + (c.length - p.limit) + ' 字' : ' · 还能写 ' + (p.limit - c.length) + ' 字') + '</span></div>' +
+      '<div class="bar"><i style="width:' + Math.min(100, c.length / p.limit * 100) + '%"></i></div>' +
+      '<div class="preview"></div>' +
+      '<button type="button">复制前 ' + p.limit + ' 字</button>';
+    const pv = el.querySelector('.preview');
+    pv.textContent = head;
+    if (tail) { const sp = document.createElement('span'); sp.className = 'excess'; sp.textContent = tail; pv.appendChild(sp); }
+    el.querySelector('button').onclick = async e => {
+      try { await navigator.clipboard.writeText(head); e.target.textContent = '已复制 ✓'; }
+      catch { e.target.textContent = '复制失败，请手动选'; }
+      setTimeout(() => e.target.textContent = '复制前 ' + p.limit + ' 字', 1500);
+    };
+  }
+}
+document.getElementById('t').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
