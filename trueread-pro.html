@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrueRead Pro — Export. Bilingual. Everywhere.</title>
+<meta name="description" content="TrueRead Pro is coming: export any article to a clean PDF/Markdown, and read in bilingual side-by-side mode. Join the early list for $2.99/mo locked for 1 year.">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100svh; display:grid; place-items:center; padding:1.5rem 1rem;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #2dd4bf33, transparent), radial-gradient(900px 500px at 90% 110%, #818cf833, transparent); }
+  main { max-width:36rem; width:100%; }
+  .badge { display:inline-block; padding:.3rem .8rem; border:1px solid #14b8a6; border-radius:999px; font-size:.85rem; font-weight:600; }
+  h1 { font-size:clamp(2rem,7vw,3.2rem); margin:.8rem 0 .4rem; letter-spacing:-.02em; }
+  h1 span { color:#14b8a6; }
+  p.sub { opacity:.8; line-height:1.7; margin:.4rem 0 1.2rem; }
+  ul { line-height:2; padding-left:1.2rem; margin:.5rem 0 1.2rem; }
+  .price { font-size:1.05rem; margin:1rem 0; }
+  .price s { opacity:.55; } .price b { color:#14b8a6; font-size:1.3rem; }
+  form { display:grid; gap:.7rem; margin-top:1rem; }
+  input[type=email], select { padding:.75rem 1rem; border-radius:12px; border:1px solid #14b8a680; background:transparent; color:inherit; font-size:1rem; width:100%; }
+  button { padding:.8rem 1rem; border-radius:12px; border:none; background:#14b8a6; color:#04211d; font-weight:700; font-size:1rem; cursor:pointer; }
+  small { opacity:.55; line-height:1.6; }
+  .done { display:none; border:1px solid #14b8a6; border-radius:12px; padding:1rem; line-height:1.7; }
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">TrueRead Pro · Coming soon</span>
+  <h1>TrueRead <span>Pro</span></h1>
+  <p class="sub">The reader mode you love, plus two things users keep asking for:</p>
+  <ul>
+    <li><b>Clean export</b> — save any article as a tidy PDF or Markdown, headings and images intact.</li>
+    <li><b>Bilingual reading</b> — side-by-side original + translation, paragraph by paragraph.</li>
+  </ul>
+  <p class="price">Regular <s>$4.99/mo</s> · Early bird <b>$2.99/mo</b> locked for your first year</p>
+  <div class="done" id="done">You're in. We'll email you once when Pro launches, with your early-bird price.</div>
+  <form id="f" action="https://formsubmit.co/aifhcfan@gmail.com" method="POST">
+    <input type="hidden" name="_subject" value="TrueRead Pro waitlist signup">
+    <input type="hidden" name="_template" value="table">
+    <input type="hidden" name="_next" value="https://thebest.loc.cc/trueread-pro?joined=1">
+    <input type="text" name="_honey" style="display:none">
+    <input type="email" name="email" required placeholder="you@example.com" autocomplete="email">
+    <select name="most_wanted_feature" required>
+      <option value="" disabled selected>Which Pro feature would you pay for?</option>
+      <option>Export to PDF / Markdown</option>
+      <option>Bilingual side-by-side reading</option>
+      <option>Sync settings &amp; progress</option>
+      <option>Batch open articles</option>
+    </select>
+    <button type="submit">Join the early list</button>
+    <small>One email when Pro launches. No spam, unsubscribe anytime. Free TrueRead stays free.</small>
+  </form>
+  <p style="margin-top:1.5rem"><small>Free TrueRead is available now on the Chrome Web Store — search “TrueRead”.</small></p>
+</main>
+<script>
+  if (new URLSearchParams(location.search).get('joined') === '1') {
+    document.getElementById('done').style.display = 'block';
+    document.getElementById('f').style.display = 'none';
+  }
+</script>
+</body>
+</html>
