@@ -23,7 +23,7 @@
   input[type=email], select { padding:.75rem 1rem; border-radius:12px; border:1px solid #14b8a680; background:transparent; color:inherit; font-size:1rem; width:100%; }
   button { padding:.8rem 1rem; border-radius:12px; border:none; background:#14b8a6; color:#04211d; font-weight:700; font-size:1rem; cursor:pointer; }
   small { opacity:.55; line-height:1.6; }
-  .done { display:none; border:1px solid #14b8a6; border-radius:12px; padding:1rem; line-height:1.7; }
+  a.cta { display:block; text-align:center; padding:.85rem 1rem; border-radius:12px; background:#14b8a6; color:#04211d; font-weight:700; font-size:1.05rem; text-decoration:none; margin-top:1rem; }
 </style>
 </head>
 <body>
@@ -36,30 +36,9 @@
     <li><b>Bilingual reading</b> — side-by-side original + translation, paragraph by paragraph.</li>
   </ul>
   <p class="price">Regular <s>$4.99/mo</s> · Early bird <b>$2.99/mo</b> locked for your first year</p>
-  <div class="done" id="done">You're in. We'll email you once when Pro launches, with your early-bird price.</div>
-  <form id="f" action="https://formsubmit.co/aifhcfan@gmail.com" method="POST">
-    <input type="hidden" name="_subject" value="TrueRead Pro waitlist signup">
-    <input type="hidden" name="_template" value="table">
-    <input type="hidden" name="_next" value="https://thebest.loc.cc/trueread-pro?joined=1">
-    <input type="text" name="_honey" style="display:none">
-    <input type="email" name="email" required placeholder="you@example.com" autocomplete="email">
-    <select name="most_wanted_feature" required>
-      <option value="" disabled selected>Which Pro feature would you pay for?</option>
-      <option>Export to PDF / Markdown</option>
-      <option>Bilingual side-by-side reading</option>
-      <option>Sync settings &amp; progress</option>
-      <option>Batch open articles</option>
-    </select>
-    <button type="submit">Join the early list</button>
-    <small>One email when Pro launches. No spam, unsubscribe anytime. Free TrueRead stays free.</small>
-  </form>
+  <a class="cta" href="https://forms.gle/iuZ3nFH8ijiw89W98">Join the early list</a>
+  <p><small>Takes 20 seconds: your email + one feature vote. One email when Pro launches. No spam, unsubscribe anytime. Free TrueRead stays free.</small></p>
   <p style="margin-top:1.5rem"><small>Free TrueRead is available now on the Chrome Web Store — search “TrueRead”.</small></p>
 </main>
-<script>
-  if (new URLSearchParams(location.search).get('joined') === '1') {
-    document.getElementById('done').style.display = 'block';
-    document.getElementById('f').style.display = 'none';
-  }
-</script>
 </body>
 </html>
